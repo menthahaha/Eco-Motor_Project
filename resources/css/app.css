@@ -1,0 +1,274 @@
+@import "bootstrap";
+
+/* Сброс */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* Основные цвета */
+:root {
+    --pink-main: #d96a9e;
+    --pink-dark: #b94d82;
+    --pink-light: #fce4ef;
+    --pink-bg: #fff5f9;
+    --text-main: #333;
+}
+
+/* База */
+body {
+    font-family: Arial, sans-serif;
+    color: var(--text-main);
+    background-color: var(--pink-bg);
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+/* HEADER */
+.header {
+    background-color: var(--pink-light);
+    padding: 15px 0;
+    border-bottom: 1px solid #f1c9da;
+}
+
+.header__wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.site-name {
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--pink-main);
+}
+
+.nav {
+    display: flex;
+    gap: 20px;
+}
+
+.nav a {
+    text-decoration: none;
+    color: var(--text-main);
+    font-weight: 500;
+    transition: 0.2s;
+}
+
+.nav a:hover {
+    color: var(--pink-main);
+}
+
+/* БАННЕР */
+.banner {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    overflow: hidden;
+}
+
+.slides {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 1s ease-in-out;
+}
+
+.slide.active {
+    opacity: 1;
+}
+
+.banner-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: white;
+    background-color: rgba(217, 106, 158, 0.7);
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.banner-content h1 {
+    font-size: 36px;
+    margin-bottom: 15px;
+}
+
+.banner-content p {
+    font-size: 18px;
+}
+
+/* FOOTER */
+.footer {
+    background-color: var(--pink-light);
+    text-align: center;
+    padding: 20px 0;
+    border-top: 1px solid #f1c9da;
+}
+
+.footer p {
+    color: #666;
+}
+
+/* ФОРМА */
+form {
+    max-width: 500px;
+    margin: 50px auto;
+    padding: 25px;
+    border: 1px solid #f1c9da;
+    border-radius: 12px;
+    background-color: #fff;
+}
+
+form h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: var(--pink-main);
+}
+
+/* LABEL */
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+}
+
+/* INPUT */
+input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 15px;
+    border: 1px solid #f1c9da;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+input:focus {
+    outline: none;
+    border-color: var(--pink-main);
+    box-shadow: 0 0 0 2px rgba(217, 106, 158, 0.2);
+}
+
+/* КНОПКИ */
+button {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--pink-main);
+    color: white;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: var(--pink-dark);
+}
+
+/* AUTH */
+.auth {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 15px;
+}
+
+.auth__card {
+    width: 100%;
+    max-width: 420px;
+    background-color: #fff;
+    border: 1px solid #f1c9da;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 4px 12px rgba(217, 106, 158, 0.15);
+}
+
+.auth__title {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 10px;
+    color: var(--pink-main);
+}
+
+.auth__subtitle {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #777;
+}
+
+.auth__form input:focus {
+    border-color: var(--pink-main);
+    box-shadow: 0 0 0 3px rgba(217, 106, 158, 0.15);
+}
+
+.auth__bottom {
+    margin-top: 18px;
+    text-align: center;
+}
+
+.auth__bottom a {
+    color: var(--pink-main);
+}
+
+.auth__bottom a:hover {
+    text-decoration: underline;
+}
+
+/* ALERT */
+.alert {
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.alert--error {
+    background-color: #ffe4ec;
+    color: #a61b4d;
+    border: 1px solid #f3b2c8;
+}
+
+.alert--success {
+    background-color: #fce4ef;
+    color: #7a1f45;
+    border: 1px solid #f3b2c8;
+}
+
+.input-error {
+    color: #c94f7c;
+    font-size: 13px;
+    margin-bottom: 12px;
+}

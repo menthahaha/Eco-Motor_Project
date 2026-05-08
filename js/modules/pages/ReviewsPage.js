@@ -243,15 +243,15 @@ function ReviewsPage() {
                     </div>
                   </div>
                   <div>
-                    <textarea
-                      placeholder="Ваш отзыв"
-                      rows="5"
-                      required
-                      value={reviewText}
+                  <textarea
+                    placeholder="Ваш отзыв"
+                    rows="5"
+                    required
+                    value={reviewText}
                       onChange={handleCommentChange}
                       minLength="20"
                       className={`w-full px-4 py-3 bg-[var(--bg-primary)] text-[var(--text-dark)] border border-[var(--border-color)] rounded-xl ${errors.comment ? 'border-red-500' : ''}`}
-                    ></textarea>
+                  ></textarea>
                     <div className="flex justify-between items-center mt-1">
                       <div className="flex-1">
                         {errors.comment && (

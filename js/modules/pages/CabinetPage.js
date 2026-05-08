@@ -74,7 +74,11 @@ function CabinetPage() {
 
     // Загрузка бронирований при монтировании компонента и при изменении currentUser
     React.useEffect(() => {
-      updateCellsStatus();
+      if (window.StorageUtils && window.StorageUtils.loadDatabase) {
+        window.StorageUtils.loadDatabase().then(updateCellsStatus);
+      } else {
+        updateCellsStatus();
+      }
     }, [updateCellsStatus]);
 
     const LoginForm = () => {
@@ -712,7 +716,7 @@ function CabinetPage() {
         }
       };
 
-      const handleSubmit = (e) => {
+      const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
         
@@ -760,7 +764,7 @@ function CabinetPage() {
         }
 
         // Сохраняем бронирование
-        const bookingResult = window.StorageUtils.saveBooking({
+        const bookingResult = await window.StorageUtils.saveBooking({
           cellId: cellId,
           userEmail: currentUser.email,
           vehicleType: vehicleType,
@@ -874,7 +878,7 @@ function CabinetPage() {
     };
 
     const AdminDashboard = () => {
-      const [activeTab, setActiveTab] = React.useState('bookings');
+      const [activeTab, setActiveTab] = React.useState('contacts');
       const [users, setUsers] = React.useState([]);
       const [allBookings, setAllBookings] = React.useState([]);
       const [reviews, setReviews] = React.useState([]);
@@ -933,17 +937,51 @@ function CabinetPage() {
         }
       };
 
-      const handleCancelBooking = (bookingId) => {
+      const handleCancelBooking = async (bookingId) => {
         if (window.StorageUtils) {
           const booking = allBookings.find(b => b.id === bookingId);
           if (booking) {
-            const result = window.StorageUtils.cancelBooking(bookingId, booking.userEmail);
+            const result = window.StorageUtils.updateBookingStatus
+              ? await window.StorageUtils.updateBookingStatus(bookingId, 'cancelled')
+              : await window.StorageUtils.cancelBooking(bookingId, booking.userEmail);
             if (result.success) {
               setAllBookings(window.StorageUtils.getBookings());
+            } else {
+              alert(result.error || 'Ошибка при отмене бронирования');
             }
           }
         }
       };
+
+      const handleConfirmBooking = async (bookingId) => {
+        if (!window.StorageUtils || !window.StorageUtils.updateBookingStatus) return;
+
+        const result = await window.StorageUtils.updateBookingStatus(bookingId, 'confirmed');
+        if (result.success) {
+          setAllBookings(window.StorageUtils.getBookings());
+          setActiveTab('bookings');
+        } else {
+          alert(result.error || 'Ошибка при подтверждении бронирования');
+        }
+      };
+
+      const getBookingStatusView = (booking) => {
+        const status = booking.originalStatus || booking.status;
+        const views = {
+          created: { text: 'Ожидает подтверждения', className: 'text-yellow-500' },
+          confirmed: { text: 'Подтверждено', className: 'text-green-500' },
+          active: { text: 'Занята', className: 'text-green-500' },
+          completed: { text: 'Завершено', className: 'text-gray-500' },
+          cancelled: { text: 'Отклонено', className: 'text-red-500' }
+        };
+
+        return views[status] || { text: status || 'Неизвестно', className: 'text-gray-500' };
+      };
+
+      const getRawBookingStatus = (booking) => booking.originalStatus || booking.status;
+      const bookingRequests = allBookings.filter(booking => getRawBookingStatus(booking) === 'created');
+      const confirmedBookings = allBookings.filter(booking => ['confirmed', 'active', 'completed'].includes(getRawBookingStatus(booking)));
+      const totalRequestsCount = bookingRequests.length + contacts.length;
 
       return (
         <div>
@@ -972,7 +1010,7 @@ function CabinetPage() {
                   : 'text-[var(--text-light)] hover:text-[var(--text-dark)]'
               }`}
             >
-              Бронирования ({allBookings.length})
+              Бронирования ({confirmedBookings.length})
             </button>
             <button
               onClick={() => setActiveTab('users')}
@@ -1002,7 +1040,7 @@ function CabinetPage() {
                   : 'text-[var(--text-light)] hover:text-[var(--text-dark)]'
               }`}
             >
-              Заявки ({contacts.length})
+              Заявки ({totalRequestsCount})
             </button>
           </div>
 
@@ -1012,11 +1050,15 @@ function CabinetPage() {
             {activeTab === 'bookings' && (
               <div>
                 <h3 className="text-2xl font-bold mb-4 text-[var(--text-dark)]">Все бронирования</h3>
-                {allBookings.length === 0 ? (
+                {confirmedBookings.length === 0 ? (
                   <p className="text-[var(--text-light)]">Бронирований пока нет</p>
                 ) : (
                   <div className="space-y-4">
-                    {allBookings.map(booking => (
+                    {confirmedBookings.map(booking => {
+                      const statusView = getBookingStatusView(booking);
+                      const rawStatus = booking.originalStatus || booking.status;
+
+                      return (
                       <div key={booking.id} className="border border-[var(--border-color)] rounded-lg p-4 bg-[var(--bg-secondary)]">
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
@@ -1033,20 +1075,15 @@ function CabinetPage() {
                               </p>
                             )}
                             <p className="text-sm text-[var(--text-light)]">
-                              Статус: <span className={`font-semibold ${
-                                booking.status === 'active' ? 'text-green-500' :
-                                booking.status === 'cancelled' ? 'text-red-500' :
-                                'text-gray-500'
-                              }`}>
-                                {booking.status === 'active' ? 'Активно' :
-                                 booking.status === 'cancelled' ? 'Отменено' : 'Завершено'}
+                              Статус: <span className={`font-semibold ${statusView.className}`}>
+                                {statusView.text}
                               </span>
                             </p>
                             <p className="text-sm text-[var(--text-light)]">
                               Забронировано: {new Date(booking.bookedAt).toLocaleDateString('ru-RU')}
                             </p>
                           </div>
-                          {booking.status === 'active' && (
+                          {(rawStatus === 'confirmed' || rawStatus === 'active') && (
                             <button
                               onClick={() => handleCancelBooking(booking.id)}
                               className="px-3 py-1 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors ml-4"
@@ -1056,7 +1093,8 @@ function CabinetPage() {
                           )}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1157,23 +1195,69 @@ function CabinetPage() {
             {/* Вкладка: Заявки */}
             {activeTab === 'contacts' && (
               <div>
-                <h3 className="text-2xl font-bold mb-4 text-[var(--text-dark)]">Контактные заявки</h3>
-                {contacts.length === 0 ? (
+                <h3 className="text-2xl font-bold mb-4 text-[var(--text-dark)]">Заявки на бронирование</h3>
+                {totalRequestsCount === 0 ? (
                   <p className="text-[var(--text-light)]">Заявок пока нет</p>
                 ) : (
                   <div className="space-y-4">
-                    {contacts.map(contact => (
-                      <div key={contact.id} className="border border-[var(--border-color)] rounded-lg p-4 bg-[var(--bg-secondary)]">
-                        <div>
-                          <p className="font-semibold text-[var(--text-dark)]">{contact.name}</p>
-                          <p className="text-sm text-[var(--text-light)] mt-1">Телефон: {contact.phone}</p>
-                          <p className="text-[var(--text-dark)] mt-2">{contact.comment}</p>
-                          <p className="text-sm text-[var(--text-light)] mt-2">
-                            Отправлено: {new Date(contact.submittedAt).toLocaleDateString('ru-RU')} {new Date(contact.submittedAt).toLocaleTimeString('ru-RU')}
-                          </p>
+                    {bookingRequests.map(booking => {
+                      const statusView = getBookingStatusView(booking);
+
+                      return (
+                      <div key={booking.id} className="border border-[var(--border-color)] rounded-lg p-4 bg-[var(--bg-secondary)]">
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <p className="font-semibold text-[var(--text-dark)]">Ячейка #{booking.cellId}</p>
+                            <p className="text-sm text-[var(--text-light)] mt-1">Пользователь: {booking.userEmail}</p>
+                            <p className="text-sm text-[var(--text-light)]">Тип: {booking.vehicleType}</p>
+                            <p className="text-sm text-[var(--text-light)]">
+                              Период: {new Date(booking.startDate).toLocaleDateString('ru-RU')} - {new Date(booking.endDate).toLocaleDateString('ru-RU')}
+                            </p>
+                            <p className="text-sm text-[var(--text-light)]">
+                              Статус: <span className={`font-semibold ${statusView.className}`}>{statusView.text}</span>
+                            </p>
+                            <p className="text-sm text-[var(--text-light)]">
+                              Отправлено: {new Date(booking.bookedAt).toLocaleDateString('ru-RU')}
+                            </p>
+                          </div>
+                          <div className="flex flex-col sm:flex-row gap-2 ml-4">
+                            <button
+                              onClick={() => handleConfirmBooking(booking.id)}
+                              className="px-3 py-1 text-sm bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                            >
+                              Подтвердить
+                            </button>
+                            <button
+                              onClick={() => handleCancelBooking(booking.id)}
+                              className="px-3 py-1 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                            >
+                              Отклонить
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
+
+                    {contacts.length > 0 && (
+                      <div>
+                        <h4 className="text-xl font-bold mt-8 mb-4 text-[var(--text-dark)]">Контактные заявки</h4>
+                        <div className="space-y-4">
+                          {contacts.map(contact => (
+                            <div key={contact.id} className="border border-[var(--border-color)] rounded-lg p-4 bg-[var(--bg-secondary)]">
+                              <div>
+                                <p className="font-semibold text-[var(--text-dark)]">{contact.name}</p>
+                                <p className="text-sm text-[var(--text-light)] mt-1">Телефон: {contact.phone}</p>
+                                <p className="text-[var(--text-dark)] mt-2">{contact.comment}</p>
+                                <p className="text-sm text-[var(--text-light)] mt-2">
+                                  Отправлено: {new Date(contact.submittedAt).toLocaleDateString('ru-RU')} {new Date(contact.submittedAt).toLocaleTimeString('ru-RU')}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1190,8 +1274,10 @@ function CabinetPage() {
       // Загружаем забронированные ячейки пользователя
       React.useEffect(() => {
         if (currentUser && window.StorageUtils) {
-          const bookings = window.StorageUtils.getUserBookings(currentUser.email);
-          setUserBookings(bookings);
+          window.StorageUtils.loadDatabase().then(() => {
+            const bookings = window.StorageUtils.getUserBookings(currentUser.email);
+            setUserBookings(bookings);
+          });
         }
       }, [currentUser, cells]);
 
@@ -1289,9 +1375,9 @@ function CabinetPage() {
                         <p className="text-sm text-[var(--text-light)]">Забронировано: {new Date(booking.bookedAt).toLocaleDateString('ru-RU')}</p>
                       </div>
                       <button
-                        onClick={() => {
+                        onClick={async () => {
                           if (window.StorageUtils && currentUser) {
-                            const result = window.StorageUtils.cancelBooking(booking.id, currentUser.email);
+                            const result = await window.StorageUtils.cancelBooking(booking.id, currentUser.email);
                             if (result.success) {
                               updateCellsStatus();
                               setUserBookings(window.StorageUtils.getUserBookings(currentUser.email));

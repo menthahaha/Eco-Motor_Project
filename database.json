@@ -23,6 +23,13 @@
       "password": "",
       "role": "user",
       "registeredAt": "2025-11-30T00:00:00.000Z"
+    },
+    "cain@gmail.com": {
+      "name": "Каин",
+      "email": "cain@gmail.com",
+      "phone": "76666666666",
+      "password": "Cain12345!",
+      "registeredAt": "2025-12-01T09:07:14.689Z"
     }
   },
   "bookings": [],
@@ -30,5 +37,3 @@
   "contacts": [],
   "sessions": {}
 }
-
-
